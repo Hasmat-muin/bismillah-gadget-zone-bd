@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('products-container')) {
         enableShopScrollRestoration();
         enableCompactHeaderOnScroll();
+        enableCategoryPicker();
         fetchProducts();
     }
     enableBannerExpandedView();
@@ -124,7 +125,7 @@ function restoreShopScrollPosition() {
     if (!shopProductsReady || !state || !Number.isFinite(state.shopReturnScrollY)) return;
 
     if (typeof state.shopCategory === 'string') {
-        const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item')).find(tab =>
+        const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item[data-category], .category-picker-option[data-category]')).find(tab =>
             tab.getAttribute('data-category') === state.shopCategory.toLowerCase()
         );
         switchCategory(state.shopCategory, categoryTab, false);
@@ -682,12 +683,17 @@ function getCategoryIcon(catName) {
 function renderDynamicCategoryTabs() {
     const swipeContainer = document.getElementById('swipeCategoryBar');
     if (!swipeContainer) return;
+    const pickerOptions = document.getElementById('category-picker-options');
 
     let html = `
-        <a href="shop.html" class="cat-icon-item home-page-category-item" aria-label="Home">
-            <i class="fas fa-home"></i>
-            <span>Home</span>
-        </a>
+        <div class="cat-icon-item" data-category="all" onclick="switchCategory('All', this)">
+            <i class="fas fa-bolt"></i>
+            <span>All Categories</span>
+        </div>
+        <button type="button" class="cat-icon-item category-picker-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="category-picker-overlay">
+            <i class="fas fa-layer-group" aria-hidden="true"></i>
+            <span>ক্যাটাগরি</span>
+        </button>
         <div class="cat-icon-item active" data-category="allproducts" onclick="switchCategory('AllProducts', this)">
             <i class="fas fa-boxes-stacked"></i>
             <span>Products</span>
@@ -696,25 +702,80 @@ function renderDynamicCategoryTabs() {
             <i class="far fa-heart"></i>
             <span>Wishlist <b class="wishlist-count">${wishlist.length}</b></span>
         </div>
-        <div class="cat-icon-item" data-category="all" onclick="switchCategory('All', this)">
-            <i class="fas fa-bolt"></i>
-            <span>All Category</span>
-        </div>
     `;
 
-    activeCategories.forEach(category => {
-        const safeCat = category.replace(/'/g, "\\'");
-        const iconClass = getCategoryIcon(category);
-        html += `
-            <div class="cat-icon-item" data-category="${category.toLowerCase()}" onclick="switchCategory('${safeCat}', this)">
-                <i class="${iconClass}"></i>
-                <span>${category}</span>
-            </div>
-        `;
-    });
-
     swipeContainer.innerHTML = html;
+    const pickerTrigger = swipeContainer.querySelector('.category-picker-trigger');
+    if (pickerTrigger) pickerTrigger.addEventListener('click', () => openCategoryPicker(pickerTrigger));
+
+    if (pickerOptions) {
+        pickerOptions.replaceChildren();
+        if (activeCategories.length === 0) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'category-picker-empty';
+            emptyMessage.textContent = 'এখনো কোনো পণ্য ক্যাটাগরি যোগ করা হয়নি।';
+            pickerOptions.append(emptyMessage);
+        }
+
+        activeCategories.forEach(category => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'category-picker-option';
+            option.dataset.category = category.toLowerCase();
+            option.setAttribute('aria-label', `${category} ক্যাটাগরি দেখুন`);
+
+            const icon = document.createElement('i');
+            icon.className = getCategoryIcon(category);
+            icon.setAttribute('aria-hidden', 'true');
+
+            const label = document.createElement('span');
+            label.textContent = category;
+            option.append(icon, label);
+            option.addEventListener('click', () => {
+                closeCategoryPicker();
+                switchCategory(category, option);
+            });
+            pickerOptions.append(option);
+        });
+    }
+
     if (typeof updateCategoryScrollArrows === 'function') updateCategoryScrollArrows();
+}
+
+function enableCategoryPicker() {
+    const overlay = document.getElementById('category-picker-overlay');
+    const closeButton = document.getElementById('category-picker-close');
+    if (!overlay || !closeButton) return;
+
+    closeButton.addEventListener('click', closeCategoryPicker);
+    overlay.addEventListener('click', event => {
+        if (event.target === overlay) closeCategoryPicker();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !overlay.hidden) closeCategoryPicker();
+    });
+}
+
+function openCategoryPicker(trigger) {
+    const overlay = document.getElementById('category-picker-overlay');
+    const closeButton = document.getElementById('category-picker-close');
+    if (!overlay || !closeButton) return;
+
+    overlay.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    closeButton.focus();
+}
+
+function closeCategoryPicker() {
+    const overlay = document.getElementById('category-picker-overlay');
+    if (!overlay || overlay.hidden) return;
+
+    overlay.hidden = true;
+    const trigger = document.querySelector('.category-picker-trigger');
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.focus();
+    }
 }
 
 function cacheReelProducts(products) {
@@ -989,7 +1050,7 @@ function switchCategory(categoryName, element, updateHistory = true) {
     const backWrap = document.getElementById('back-to-all-wrap');
     if (backWrap) backWrap.style.display = 'none';
 
-    document.querySelectorAll('.cat-icon-item, .header-nav-links a').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.cat-icon-item, .category-picker-option, .header-nav-links a').forEach(el => el.classList.remove('active'));
     if (element) element.classList.add('active');
 
     if (categoryName === 'AllProducts') {
@@ -1032,7 +1093,7 @@ function switchCategory(categoryName, element, updateHistory = true) {
 
 window.addEventListener('popstate', event => {
     const categoryName = typeof event.state?.shopCategory === 'string' ? event.state.shopCategory : 'AllProducts';
-    const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item')).find(tab =>
+    const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item[data-category], .category-picker-option[data-category]')).find(tab =>
         tab.getAttribute('data-category') === categoryName.toLowerCase()
     );
     switchCategory(categoryName, categoryTab, false);
@@ -1065,9 +1126,19 @@ function viewFullCategory(categoryName) {
     const backWrap = document.getElementById('back-to-all-wrap');
     const headingText = document.getElementById('full-view-heading-text');
     if (backWrap) backWrap.style.display = 'flex';
-    if (headingText) headingText.innerText = `📂 ${categoryName} (সকল প্রোডাক্ট)`;
+    if (headingText) {
+        const categoryIcon = document.createElement('i');
+        categoryIcon.className = getCategoryIcon(categoryName);
+        categoryIcon.setAttribute('aria-hidden', 'true');
 
-    window.scrollTo({ top: 180, behavior: 'smooth' });
+        const categoryLabel = document.createElement('span');
+        categoryLabel.textContent = categoryName;
+        headingText.replaceChildren(categoryIcon, categoryLabel);
+    }
+
+    if (backWrap) {
+        requestAnimationFrame(() => backWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
 }
 
 function exitFullCategoryView() {
@@ -1090,7 +1161,7 @@ function searchProducts(query) {
     if (backWrap) backWrap.style.display = 'none';
 
     const allTab = document.querySelector('.cat-icon-item[data-category="allproducts"]');
-    document.querySelectorAll('.cat-icon-item, .header-nav-links a').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.cat-icon-item, .category-picker-option, .header-nav-links a').forEach(el => el.classList.remove('active'));
     if (allTab) allTab.classList.add('active');
 
     document.querySelectorAll('#products-container .product-card').forEach(card => {
@@ -1213,7 +1284,7 @@ async function fetchAndRenderBillboards() {
             slide.setAttribute('aria-label', `${categoryName} পণ্যের ক্যাটাগরি দেখুন`);
 
             const showCategory = () => {
-                const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item')).find(tab =>
+                const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item[data-category], .category-picker-option[data-category]')).find(tab =>
                     tab.querySelector('span')?.textContent.trim().toLowerCase() === categoryName.toLowerCase()
                 );
                 switchCategory(categoryName, categoryTab);

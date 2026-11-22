@@ -160,6 +160,14 @@
             background: rgba(7, 30, 46, 0.95); z-index: 10;
             border-right: 1.5px solid rgba(197, 160, 89, 0.3); padding-right: 10px;
         }
+        .pinned-home-badge {
+            display: inline-flex; flex-direction: column; align-items: center;
+            text-decoration: none; gap: 3px; flex-shrink: 0; padding: 2px 6px;
+            color: #d1d5db; background: rgba(7, 30, 46, 0.95); z-index: 10;
+        }
+        .pinned-home-badge i { font-size: 17px; }
+        .pinned-home-badge span { font-size: 11px; font-weight: 500; letter-spacing: 0.2px; }
+        .pinned-home-badge:hover { color: var(--accent); }
         .reels-story-ring {
             width: 24px; height: 24px; border-radius: 50%;
             background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
@@ -197,6 +205,8 @@
         .cat-icon-item i { font-size: 17px; transition: 0.2s; }
         .cat-icon-item span { font-size: 11px; font-weight: 500; letter-spacing: 0.2px; }
         .cat-icon-item:hover, .cat-icon-item.active { color: var(--accent); transform: translateY(-2px); }
+        .category-picker-trigger { border: 1px solid transparent; background: transparent; color: #d1d5db; font: inherit; }
+        .category-picker-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         
         .category-scroll-arrow {
             position: absolute; top: 50%; z-index: 2; transform: translateY(-50%);
@@ -248,9 +258,6 @@
         .cart-sidebar.open { right: 0; }
         .checkout-btn { background: var(--primary); color: var(--accent); width: 100%; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; }
         
-        #back-to-all-wrap { display: none; background: #fff; padding: 10px 5%; border-bottom: 1px solid #e2e8f0; position: sticky; top: 130px; z-index: 999; align-items: center; }
-        .back-to-all-btn { background: var(--primary); color: var(--accent); border: none; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
-        .full-view-heading { font-size: 12px; color: var(--text-muted); font-weight: 700; margin-left: 10px; }
     </style>
 </head>
 <body>
@@ -366,6 +373,10 @@
                         </div>
                         <span class="reels-badge-title">Reels</span>
                     </a>
+                    <a href="shop.html" class="pinned-home-badge" title="Home" aria-label="Home">
+                        <i class="fas fa-home" aria-hidden="true"></i>
+                        <span>Home</span>
+                    </a>
                     <div class="category-tabs-viewport">
                         <div class="icon-category-swipe-wrapper" id="swipeCategoryBar"></div>
                         <button type="button" class="category-scroll-arrow swipe-back-arrow" id="category-scroll-left"
@@ -398,8 +409,26 @@
         </div>
     </header>
 
+    <div class="category-picker-overlay" id="category-picker-overlay" hidden>
+        <section class="category-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="category-picker-title">
+            <div class="category-picker-header">
+                <div>
+                    <p class="category-picker-eyebrow">আপনার পছন্দের পণ্য খুঁজুন</p>
+                    <h2 id="category-picker-title">পণ্য ক্যাটাগরি</h2>
+                </div>
+                <button type="button" class="category-picker-close" id="category-picker-close" aria-label="ক্যাটাগরি মেনু বন্ধ করুন">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div class="category-picker-options" id="category-picker-options"></div>
+        </section>
+    </div>
+
     <div id="back-to-all-wrap">
-        <button class="back-to-all-btn" onclick="exitFullCategoryView()">⬅ সব ক্যাটাগরি দেখুন</button>
+        <button class="back-to-all-btn" onclick="exitFullCategoryView()">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            <span>Back to All Categories</span>
+        </button>
         <span class="full-view-heading" id="full-view-heading-text"></span>
     </div>
 
