@@ -432,8 +432,15 @@
         <span class="full-view-heading" id="full-view-heading-text"></span>
     </div>
 
+    <div id="products-load-status" class="products-load-status" role="status" aria-live="polite">
+        পণ্য লোড হচ্ছে...
+    </div>
+
     <!-- Main Products Render Container -->
     <main id="products-container"></main>
+    <div id="load-more-products-wrap" class="load-more-products-wrap" hidden>
+        <button id="load-more-products-button" type="button" onclick="loadNextProducts()">আরও পণ্য দেখুন</button>
+    </div>
 
     <!-- Professional Footer -->
     <footer style="background: var(--primary); color: white; padding: 40px 5%; margin-top: 40px; border-top: 3px solid var(--accent);">

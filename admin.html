@@ -360,6 +360,11 @@
 
         <div class="admin-card" data-admin-section="products" style="margin-top: 12px; background: #fff;">
             <h3>🛠️ Manage Products</h3>
+            <div style="margin-top:12px; padding:12px; border:1px solid #cbd5e1; border-radius:8px;">
+                <p style="margin:0 0 8px; font-size:13px;">পুরোনো Base64 product image-গুলো Cloudinary URL-এ নিতে একবার migration চালান।</p>
+                <button type="button" id="migrateProductImagesButton" class="btn-secondary" onclick="migrateProductImagesToCloudinary()">Migrate Existing Images</button>
+                <p id="productImageMigrationStatus" role="status" aria-live="polite" style="margin:8px 0 0; font-size:12px;"></p>
+            </div>
             <div id="adminProductListContainer" style="margin-top: 15px; max-height: 500px; overflow-y: auto;"></div>
         </div>
     </div>
@@ -379,6 +384,8 @@
         const authConfigURL = "https://bismillah-gadget-zone-bd-default-rtdb.firebaseio.com/adminCredentials.json";
         const sideMenuGameMessageURL = "https://bismillah-gadget-zone-bd-default-rtdb.firebaseio.com/sideMenuGameMessage.json";
         const adminDeliveryChargesURL = "https://bismillah-gadget-zone-bd-default-rtdb.firebaseio.com/deliveryCharges.json";
+        const cloudinaryCloudName = 'ic7r87sy';
+        const cloudinaryUploadPreset = 'bgz_products';
 
         ClassicEditor.create(document.querySelector('#prodDetails'), {
             toolbar: [ 'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'insertTable', 'undo', 'redo' ]
@@ -1006,7 +1013,7 @@
 
             try {
                 let mediaUrl = file.type.startsWith('image/')
-                    ? await optimizeBillboardImage(file)
+                    ? await uploadCloudinaryImage(file, 1600, 700)
                     : await fileToBase64(file);
                 let mediaType = file.type.includes('video') ? "video" : "image";
 
@@ -1033,13 +1040,9 @@
             });
         }
 
-        async function optimizeBillboardImage(file) {
-            return optimizeImageFile(file, 1600, 700);
-        }
-
-        async function optimizeImageFile(file, maxWidth, maxHeight) {
+        async function optimizeImageBlob(file, maxWidth, maxHeight) {
             const maxBytes = 200 * 1024;
-            if (file.size <= maxBytes) return fileToBase64(file);
+            if (file.size <= maxBytes) return file;
             if (file.type === 'image/gif') throw new Error('২০০ KB-এর বেশি GIF আপলোড করা যাবে না। GIF ছোট করে আবার দিন।');
 
             let bitmap;
@@ -1061,8 +1064,7 @@
                     for (const quality of qualities) {
                         const optimizedBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
                         if (optimizedBlob && optimizedBlob.size <= maxBytes) {
-                            bitmap.close();
-                            return fileToBase64(optimizedBlob);
+                            return optimizedBlob;
                         }
                     }
 
@@ -1071,9 +1073,121 @@
                 }
 
                 throw new Error('ছবিটি ২০০ KB-এর মধ্যে আনা যায়নি। ছোট মাপের ছবি আপলোড করুন।');
-            } catch (error) {
+            } finally {
                 if (bitmap) bitmap.close();
-                throw error;
+            }
+        }
+
+        async function uploadCloudinaryImage(file, maxWidth = 1200, maxHeight = 1200) {
+            if (!file || !file.type || !file.type.startsWith('image/')) {
+                throw new Error('একটি বৈধ image file নির্বাচন করুন।');
+            }
+
+            const imageBlob = await optimizeImageBlob(file, maxWidth, maxHeight);
+            const extension = (imageBlob.type.split('/')[1] || 'image').replace(/\+.*/, '');
+            const formData = new FormData();
+            formData.append('file', imageBlob, `product-image.${extension}`);
+            formData.append('upload_preset', cloudinaryUploadPreset);
+
+            const response = await fetch(
+                `https://api.cloudinary.com/v1_1/${cloudinaryCloudName}/image/upload`,
+                { method: 'POST', body: formData }
+            );
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result?.error?.message || `Cloudinary upload failed (${response.status})`);
+            }
+            if (!result || typeof result.secure_url !== 'string' || !result.secure_url.startsWith('https://')) {
+                throw new Error('Cloudinary নিরাপদ image URL ফেরত দেয়নি।');
+            }
+            return result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+        }
+
+        function isBase64ProductImage(value) {
+            return typeof value === 'string' && /^data:image\/[^;]+;base64,/i.test(value);
+        }
+
+        async function migrateProductImagesToCloudinary() {
+            const button = document.getElementById('migrateProductImagesButton');
+            const status = document.getElementById('productImageMigrationStatus');
+            if (!confirm('পুরোনো Base64 product images Cloudinary-তে upload করে database URL দিয়ে বদলাবেন?')) return;
+
+            button.disabled = true;
+            status.textContent = 'পণ্য তালিকা লোড হচ্ছে...';
+            const uploadedUrls = new Map();
+            let migratedProducts = 0;
+            const failures = [];
+
+            const uploadDataImage = async dataUrl => {
+                if (uploadedUrls.has(dataUrl)) return uploadedUrls.get(dataUrl);
+                const imageResponse = await fetch(dataUrl);
+                if (!imageResponse.ok) throw new Error('Base64 image পড়া যায়নি।');
+                const imageBlob = await imageResponse.blob();
+                const secureUrl = await uploadCloudinaryImage(imageBlob);
+                uploadedUrls.set(dataUrl, secureUrl);
+                return secureUrl;
+            };
+
+            try {
+                const response = await fetch(dbURL);
+                if (!response.ok) throw new Error(`Product list request failed (${response.status})`);
+                const products = await response.json() || {};
+                const entries = Object.entries(products);
+
+                for (let index = 0; index < entries.length; index += 1) {
+                    const [key, product] = entries[index];
+                    if (!product || typeof product !== 'object') continue;
+                    status.textContent = `পণ্য ${index + 1}/${entries.length} পরীক্ষা হচ্ছে...`;
+
+                    try {
+                        const updates = {};
+                        if (isBase64ProductImage(product.mainImage)) {
+                            updates.mainImage = await uploadDataImage(product.mainImage);
+                        }
+
+                        if (product.variants && typeof product.variants === 'object') {
+                            const variants = { ...product.variants };
+                            let variantsChanged = false;
+                            for (const [variantName, variant] of Object.entries(variants)) {
+                                if (variant && isBase64ProductImage(variant.image)) {
+                                    variants[variantName] = {
+                                        ...variant,
+                                        image: await uploadDataImage(variant.image)
+                                    };
+                                    variantsChanged = true;
+                                }
+                            }
+                            if (variantsChanged) updates.variants = variants;
+                        }
+
+                        if (Object.keys(updates).length) {
+                            const productUrl = dbURL.replace(/\.json$/, `/${encodeURIComponent(key)}.json`);
+                            const saveResponse = await fetch(productUrl, {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(updates)
+                            });
+                            if (!saveResponse.ok) throw new Error(`Database update failed (${saveResponse.status})`);
+                            migratedProducts += 1;
+                        }
+                    } catch (error) {
+                        console.error(`Product image migration failed for ${key}:`, error);
+                        failures.push(key);
+                    }
+                }
+
+                status.textContent = `Migration শেষ: ${migratedProducts}টি product update হয়েছে, ${failures.length}টি ব্যর্থ।`;
+                if (failures.length) {
+                    alert(`Migration আংশিক সম্পন্ন। ${migratedProducts}টি product update হয়েছে; ${failures.length}টি ব্যর্থ। Console-এ error details দেখুন।`);
+                } else {
+                    alert(`Migration সম্পন্ন। ${migratedProducts}টি product update হয়েছে।`);
+                }
+            } catch (error) {
+                console.error('Product image migration failed:', error);
+                status.textContent = 'Migration শুরু করা যায়নি। আবার চেষ্টা করুন।';
+                alert(error.message || 'Product image migration করা যায়নি।');
+            } finally {
+                button.disabled = false;
             }
         }
 
@@ -1213,7 +1327,7 @@
 
             try {
                 let mainImage = existingMainImageUrl;
-                if (mainImageFile) mainImage = await optimizeImageFile(mainImageFile, 1200, 1200);
+                if (mainImageFile) mainImage = await uploadCloudinaryImage(mainImageFile);
 
                 let sizes = sizesRaw ? sizesRaw.split(',').map(s => s.trim()) : [];
 
@@ -1228,7 +1342,7 @@
 
                     let cImg = existingImgTag ? existingImgTag.getAttribute('data-src') : "";
                     if (imgInput && imgInput.files[0]) {
-                        cImg = await optimizeImageFile(imgInput.files[0], 1200, 1200);
+                        cImg = await uploadCloudinaryImage(imgInput.files[0]);
                     }
 
                     if (cName) {

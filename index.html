@@ -189,8 +189,8 @@
         transition:transform 0.15s ease;
     }
     .get-started-btn:active{transform:scale(0.96);}
-    .get-started-btn i{font-size:14px; transition:transform 0.25s ease;}
-    .get-started-btn:active i{transform:translateX(4px);}
+    .get-started-btn span{font-size:18px; transition:transform 0.25s ease;}
+    .get-started-btn:active span{transform:translateX(4px);}
 
     @keyframes breathe{
         0%,100%{box-shadow:0 10px 28px rgba(197,160,89,0.45), 0 0 0 0 rgba(197,160,89,0.45);}
@@ -218,8 +218,8 @@
 <body>
 
 <div class="splash">
-    <video class="bg-video" autoplay muted loop playsinline preload="auto">
-        <source src="sadsadsaddsa.mp4" type="video/mp4">
+    <video class="bg-video" autoplay muted loop playsinline preload="none">
+        <source data-src="sadsadsaddsa.mp4" type="video/mp4">
     </video>
     <div class="overlay"></div>
     <div class="glow g1"></div>
@@ -237,30 +237,51 @@
         </div>
 
         <a href="shop.html" class="get-started-btn">
-            Get Started <i class="fa-solid fa-arrow-right"></i>
+            Get Started <span aria-hidden="true">→</span>
         </a>
 
         <a href="shop.html" class="skip-link">Skip for now</a>
     </div>
 </div>
 
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
 <script>
     // fallback: if video fails to load, still allow navigation smoothly
     const vid = document.querySelector('.bg-video');
+    const splash = document.querySelector('.splash');
+    let isNavigating = false;
+
     vid.addEventListener('error', () => {
-        document.querySelector('.splash').style.background =
-            'radial-gradient(circle at top, #0f3047, #04121c)';
+        splash.style.background = 'radial-gradient(circle at top, #0f3047, #04121c)';
     });
 
     // gentle click feedback / navigate
     document.querySelectorAll('.get-started-btn, .skip-link').forEach(el=>{
         el.addEventListener('click', function(e){
-            document.querySelector('.splash').style.transition = 'opacity 0.35s ease';
-            document.querySelector('.splash').style.opacity = '0';
+            isNavigating = true;
+            splash.style.transition = 'opacity 0.35s ease';
+            splash.style.opacity = '0';
         });
     });
+
+    const loadBackgroundVideo = () => {
+        if (isNavigating) return;
+        const source = vid.querySelector('source');
+        if (!source || !source.dataset.src) return;
+
+        source.src = source.dataset.src;
+        source.removeAttribute('data-src');
+        vid.load();
+        const playRequest = vid.play();
+        if (playRequest) playRequest.catch(() => {});
+    };
+
+    window.addEventListener('load', () => {
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(loadBackgroundVideo, { timeout: 2500 });
+        } else {
+            window.setTimeout(loadBackgroundVideo, 1000);
+        }
+    }, { once: true });
 </script>
 
 </body>
