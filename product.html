@@ -35,11 +35,14 @@
             padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;
             border-radius: 12px; margin-bottom: 20px;
         }
-        .cart-btn { 
-            background: linear-gradient(135deg, var(--accent), var(--accent-light)); 
-            color: var(--primary); border: none; font-weight: 700; border-radius: 8px; 
-            cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 11px;
+        .cart-btn {
+            background: var(--accent);
+            color: var(--primary); border: 0; font-weight: 700; border-radius: 8px;
+            cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 12px;
+            transition: background-color 160ms ease;
         }
+        .cart-btn:hover { background: var(--accent-light); }
+        .cart-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
         .cart-count { background: var(--primary); color: white; padding: 1px 6px; border-radius: 20px; font-size: 10px; font-weight: bold; }
 
         .nav-arrow-btn {
@@ -105,45 +108,33 @@
             bottom: 0;
             left: 0;
             width: 100%;
-            background: #e0e5ec;
+            background: #fff;
             padding: 12px 20px;
             display: flex; 
-            gap: 15px; 
-            box-shadow: 0 -5px 15px rgba(0,0,0,0.08);
+            gap: 12px;
+            border-top: 1px solid #e2e8f0;
             z-index: 1000;
         }
 
         .btn { 
             flex: 1; 
-            padding: 14px; 
-            border-radius: 50px; 
+            padding: 13px 16px;
+            border-radius: 8px;
             font-weight: 700; 
-            font-size: 15px; 
+            font-size: 14px;
             cursor: pointer; 
             text-align: center; 
-            border: none; 
-            outline: none;
-            background: #e0e5ec;
-            box-shadow: 6px 6px 12px #b8b9be, -6px -6px 12px #ffffff;
-            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
-        .btn:active {
-            box-shadow: inset 4px 4px 8px #b8b9be, inset -4px -4px 8px #ffffff;
-            transform: translateY(1px);
-        }
+        .btn:focus-visible { outline: 2px solid #c5a059; outline-offset: 2px; }
 
-        .btn-cart { color: #0f2635; font-weight: 800; }
-        .btn-buy { 
-            background: #0f2635; 
-            color: #c5a059; 
-            box-shadow: 5px 5px 10px rgba(15, 38, 53, 0.3), -5px -5px 10px rgba(255, 255, 255, 0.8);
-        }
-
-        .btn-buy:active {
-            box-shadow: inset 3px 3px 6px #08151e, inset -3px -3px 6px #16374c;
-        }
-        .btn:disabled { cursor:not-allowed; opacity:.55; box-shadow:none; }
+        .btn-cart { background: #c5a059; color: #071e2e; font-weight: 800; }
+        .btn-cart:hover { background: #e0be7a; }
+        .btn-buy { background: #071e2e; color: #fff; }
+        .btn-buy:hover { background: #12364d; }
+        .btn:disabled { cursor:not-allowed; opacity:.55; }
         
         .details-section { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; margin-top: 20px; border-top: 2px solid #f1f5f9; padding: 18px 4px 100px 0; }
         .tab-title { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 15px; border-bottom: 2px solid var(--accent); display: inline-block; padding-bottom: 5px; }
@@ -268,8 +259,8 @@
 
 <header>
     <div class="product-header-start" style="display: flex; align-items: center; gap: 8px;">
-        <button class="nav-arrow-btn" onclick="goBackPage()" title="আগের পেজে যান">←</button>
-        <button class="nav-arrow-btn" onclick="goForwardPage()" title="পরের পেজে যান">→</button>
+        <button class="nav-arrow-btn" onclick="goBackPage()" title="Previous page" aria-label="Previous page">←</button>
+        <button class="nav-arrow-btn" onclick="goForwardPage()" title="Next page" aria-label="Next page">→</button>
         <div class="product-header-brand" style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-left: 6px;" onclick="window.location.href='shop.html'">
             <img src="logo.JPG" alt="Logo" style="height: 40px; width: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent);">
             <div style="display:flex; flex-direction:column; line-height:1.2;">
@@ -279,7 +270,7 @@
         </div>
     </div>
     <button class="cart-btn" onclick="toggleCart()">
-        🛒 কার্ট <span class="cart-count" id="cartCount">0</span>
+        <i class="fas fa-shopping-cart" aria-hidden="true"></i> Cart <span class="cart-count" id="cartCount">0</span>
     </button>
 </header>
 
@@ -322,7 +313,7 @@
         <div class="tab-title">Specification & Description</div>
         <div id="prodDescription" style="line-height: 1.6; font-size: 14px; color: #475569;"></div>
         <section class="related-products-section" id="relatedProductsSection" hidden>
-            <h2 class="related-products-title">এই ক্যাটাগরির আরও পণ্য</h2>
+            <h2 class="related-products-title">More Products in This Category</h2>
             <div class="related-products-track" id="relatedProductsTrack"></div>
         </section>
     </div>
@@ -335,7 +326,7 @@
 
 <div class="cart-sidebar" id="cartSidebar">
     <div class="cart-header">
-        <h3>Your Cart (শপিং কার্ট)</h3>
+        <h3>Your Cart</h3>
         <button style="font-size:24px; border:none; background:none; cursor:pointer;" onclick="toggleCart()">×</button>
     </div>
     <div class="cart-items-list" id="cartItemsList"></div>

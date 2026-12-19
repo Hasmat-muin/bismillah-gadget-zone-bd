@@ -368,7 +368,7 @@ function addToCart(id, name, price, image = "") {
     
     cart.push({ id, name, price: cleanPrice, variant, size, image });
     saveCartToStorage();
-    alert(`🛒 "${name}" কার্টে যোগ করা হয়েছে!`);
+    alert(`🛒 "${name}" added to your cart!`);
     updateCartUI();
 }
 
@@ -415,12 +415,12 @@ function updateCartUI() {
 
     const listIndex = document.getElementById('cart-items-container');
     const totalIndex = document.getElementById('cart-total-price');
-    if (listIndex) listIndex.innerHTML = itemsHTML || "<p style='text-align:center;'>কার্ট খালি!</p>";
+    if (listIndex) listIndex.innerHTML = itemsHTML || "<p style='text-align:center;'>Your cart is empty.</p>";
     if (totalIndex) totalIndex.innerText = total;
 
     const listProduct = document.getElementById('cartItemsList');
     const totalProduct = document.getElementById('cartTotalAmount');
-    if (listProduct) listProduct.innerHTML = itemsHTML || "<p style='text-align:center;'>কার্ট খালি!</p>";
+    if (listProduct) listProduct.innerHTML = itemsHTML || "<p style='text-align:center;'>Your cart is empty.</p>";
     if (totalProduct) totalProduct.innerText = total;
 }
 
@@ -463,7 +463,7 @@ function updateDeliveryChargeOptions() {
 }
 
 async function openOrderModal() {
-    if (cart.length === 0) { alert("আপনার কার্টটি খালি!"); return; }
+    if (cart.length === 0) { alert("Your cart is empty!"); return; }
     const settingsLoaded = await loadDeliveryCharges();
     updateDeliveryChargeOptions();
     const modalIndex = document.getElementById('order-modal');
@@ -706,7 +706,7 @@ function renderDynamicCategoryTabs() {
         </div>
         <button type="button" class="cat-icon-item category-picker-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="category-picker-overlay">
             <i class="fas fa-layer-group" aria-hidden="true"></i>
-            <span>ক্যাটাগরি</span>
+            <span>Categories</span>
         </button>
         <div class="cat-icon-item active" data-category="allproducts" onclick="switchCategory('AllProducts', this)">
             <i class="fas fa-boxes-stacked"></i>
@@ -727,7 +727,7 @@ function renderDynamicCategoryTabs() {
         if (activeCategories.length === 0) {
             const emptyMessage = document.createElement('p');
             emptyMessage.className = 'category-picker-empty';
-            emptyMessage.textContent = 'এখনো কোনো পণ্য ক্যাটাগরি যোগ করা হয়নি।';
+            emptyMessage.textContent = 'No product categories have been added yet.';
             pickerOptions.append(emptyMessage);
         }
 
@@ -736,7 +736,7 @@ function renderDynamicCategoryTabs() {
             option.type = 'button';
             option.className = 'category-picker-option';
             option.dataset.category = category.toLowerCase();
-            option.setAttribute('aria-label', `${category} ক্যাটাগরি দেখুন`);
+            option.setAttribute('aria-label', `View ${category} category`);
 
             const icon = document.createElement('i');
             icon.className = getCategoryIcon(category);
@@ -914,7 +914,7 @@ function updateProductPaginationControl() {
 
     wrapper.hidden = !hasMoreProducts;
     button.disabled = isLoadingMoreProducts;
-    button.textContent = isLoadingMoreProducts ? 'লোড হচ্ছে...' : 'আরও পণ্য দেখুন';
+    button.textContent = isLoadingMoreProducts ? 'Loading...' : 'Load More Products';
 }
 
 function restoreActiveProductView(categoryName, previousScrollY) {
@@ -1208,7 +1208,7 @@ function renderCategoryWiseColumns() {
                 <div class="category-header">
                     <div class="category-title">${category}</div>
                     <div>
-                        <span class="see-more-link" onclick="viewFullCategory('${safeCategoryArg}')">আরও দেখুন ➜</span>
+                        <button type="button" class="see-more-link" onclick="viewFullCategory('${safeCategoryArg}')">See More <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
                     </div>
                 </div>
                 <div class="products-grid" id="grid-${safeId}">`;
@@ -1228,9 +1228,8 @@ function renderCategoryWiseColumns() {
         renderedHTML.push(`
             <div id="load-more-btn-wrap">
                 <button class="neumorphic-load-btn" onclick="loadMoreCategories()">
-                    <span>Load More :</span> 
-                    <span class="bangla-text">আরও দেখুন</span> 
-                    <i class="fas fa-chevron-down" style="font-size:12px; margin-left:2px;"></i>
+                    <span>Load More</span>
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
                 </button>
             </div>
         `);
@@ -1493,7 +1492,7 @@ async function fetchAndRenderBillboards() {
             slide.classList.add('is-clickable');
             slide.tabIndex = 0;
             slide.setAttribute('role', 'button');
-            slide.setAttribute('aria-label', `${categoryName} পণ্যের ক্যাটাগরি দেখুন`);
+            slide.setAttribute('aria-label', `View ${categoryName} products`);
 
             const showCategory = () => {
                 const categoryTab = Array.from(document.querySelectorAll('.cat-icon-item[data-category], .category-picker-option[data-category]')).find(tab =>

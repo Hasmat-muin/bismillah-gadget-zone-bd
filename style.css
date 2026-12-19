@@ -163,9 +163,9 @@ body {
 
 .header-action-btn {
     background: transparent;
-    border: 1px solid rgba(197, 160, 89, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 8px;
-    color: var(--accent);
+    color: #fff;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -178,13 +178,15 @@ body {
 }
 
 .header-action-btn:hover {
-    background: rgba(197, 160, 89, 0.1);
-    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.36);
 }
+
+.header-action-btn:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 
 .header-action-btn i {
     font-size: 15px;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
 }
 
 .header-action-btn span {
@@ -249,29 +251,25 @@ body {
 }
 
 .see-more-link {
-    font-size: 11px !important;
+    font: inherit !important;
+    font-size: 12px !important;
     font-weight: 700 !important;
-    color: #c5a059 !important;
+    color: #9a722e !important;
     cursor: pointer !important;
     white-space: nowrap !important;
-    background: rgba(197, 160, 89, 0.12) !important;
-    padding: 5px 12px !important;
-    border-radius: 20px !important;
-    border: 1px solid rgba(197, 160, 89, 0.4) !important;
-    transition: all 0.2s ease !important;
+    background: transparent !important;
+    padding: 6px 4px !important;
+    border: 0 !important;
+    transition: color 0.2s ease !important;
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
     user-select: none !important;
 }
 
-.see-more-link:hover, 
+.see-more-link:hover,
 .see-more-link:active {
-    background: #0f2635 !important;
-    color: #c5a059 !important;
-    border-color: #c5a059 !important;
-    box-shadow: 0 4px 12px rgba(15, 38, 53, 0.25) !important;
-    transform: scale(0.96) !important;
+    color: #071e2e !important;
 }
 
 /* --- 📱 MOBILE SWIPE GRID --- */
@@ -552,29 +550,27 @@ body {
 }
 
 .neumorphic-load-btn {
-    background: #eef2f7;
+    background: #fff;
     color: #071e2e;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    padding: 14px 34px;
-    border-radius: 50px;
+    border: 1px solid #dbe3eb;
+    padding: 11px 20px;
+    border-radius: 8px;
     font-weight: 700;
     font-size: 14px;
     cursor: pointer;
-    outline: none;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    letter-spacing: 0.3px;
-    box-shadow: 6px 6px 14px #cad3df, -6px -6px 14px #ffffff;
-    transition: all 0.2s ease-in-out;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
-.neumorphic-load-btn span.bangla-text { color: #c5a059; font-weight: 800; }
 .neumorphic-load-btn:hover {
-    transform: translateY(-2px); box-shadow: 8px 8px 18px #cad3df, -8px -8px 18px #ffffff; color: #c5a059;
+    background: #f8fafc;
+    border-color: #94a3b8;
 }
 .neumorphic-load-btn:active {
-    transform: translateY(1px); box-shadow: inset 4px 4px 8px #cad3df, inset -4px -4px 8px #ffffff;
+    background: #f1f5f9;
 }
+.neumorphic-load-btn:focus-visible { outline: 2px solid #c5a059; outline-offset: 2px; }
 
 /* --- 🖥️ DESKTOP MODE OPTIMIZATION --- */
 @media (min-width: 768px) {
@@ -935,8 +931,7 @@ footer {
 
 .products-load-status[hidden] { display: none; }
 
-.products-load-status button,
-.load-more-products-wrap button {
+.products-load-status button {
     border: 0;
     border-radius: 6px;
     padding: 7px 12px;
@@ -953,6 +948,20 @@ footer {
     padding: 16px;
 }
 
+.load-more-products-wrap button {
+    padding: 10px 16px;
+    border: 1px solid #dbe3eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #071e2e;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.load-more-products-wrap button:hover { background: #f8fafc; border-color: #94a3b8; }
+.load-more-products-wrap button:focus-visible { outline: 2px solid #c5a059; outline-offset: 2px; }
 .load-more-products-wrap[hidden] { display: none; }
 
 .load-more-products-wrap button:disabled {

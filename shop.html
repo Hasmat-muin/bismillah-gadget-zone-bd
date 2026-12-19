@@ -199,13 +199,13 @@
 
         .cat-icon-item {
             display: inline-flex; flex-direction: column; align-items: center; color: #d1d5db;
-            cursor: pointer; transition: all 0.2s ease; text-decoration: none; gap: 3px;
-            flex-shrink: 0; padding: 2px 6px; border-radius: 6px;
+            cursor: pointer; transition: color 0.2s ease, background-color 0.2s ease; text-decoration: none; gap: 3px;
+            flex-shrink: 0; padding: 6px 10px; border-radius: 8px;
         }
-        .cat-icon-item i { font-size: 17px; transition: 0.2s; }
+        .cat-icon-item i { font-size: 17px; }
         .cat-icon-item span { font-size: 11px; font-weight: 500; letter-spacing: 0.2px; }
-        .cat-icon-item:hover, .cat-icon-item.active { color: var(--accent); transform: translateY(-2px); }
-        .category-picker-trigger { border: 1px solid transparent; background: transparent; color: #d1d5db; font: inherit; }
+        .cat-icon-item:hover, .cat-icon-item.active { color: var(--accent-light); background: rgba(255, 255, 255, 0.08); }
+        .category-picker-trigger { border: 1px solid rgba(255, 255, 255, 0.18); background: transparent; color: #d1d5db; font: inherit; }
         .category-picker-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         
         .category-scroll-arrow {
@@ -357,7 +357,7 @@
                         <i class="fas fa-shopping-cart"></i>
                         <span class="cart-glow-badge" id="cart-count">0</span>
                     </div>
-                    <span>কার্ট</span>
+                    <span>Cart</span>
                 </button>
             </div>
         </div>
@@ -380,11 +380,11 @@
                     <div class="category-tabs-viewport">
                         <div class="icon-category-swipe-wrapper" id="swipeCategoryBar"></div>
                         <button type="button" class="category-scroll-arrow swipe-back-arrow" id="category-scroll-left"
-                                onclick="scrollCategoryLeft()" title="আগের ক্যাটাগরি" aria-label="আগের ক্যাটাগরি" hidden>
+                                onclick="scrollCategoryLeft()" title="Previous Categories" aria-label="Previous Categories" hidden>
                             <i class="fas fa-chevron-left"></i>
                         </button>
                         <button type="button" class="category-scroll-arrow swipe-hint-arrow" id="category-scroll-right"
-                                onclick="scrollCategoryRight()" title="আরও ক্যাটাগরি" aria-label="আরও ক্যাটাগরি" hidden>
+                                onclick="scrollCategoryRight()" title="More Categories" aria-label="More Categories" hidden>
                             <i class="fas fa-chevron-right"></i>
                         </button>
                     </div>
@@ -414,9 +414,9 @@
             <div class="category-picker-header">
                 <div>
                     <p class="category-picker-eyebrow">আপনার পছন্দের পণ্য খুঁজুন</p>
-                    <h2 id="category-picker-title">পণ্য ক্যাটাগরি</h2>
+                    <h2 id="category-picker-title">Product Categories</h2>
                 </div>
-                <button type="button" class="category-picker-close" id="category-picker-close" aria-label="ক্যাটাগরি মেনু বন্ধ করুন">
+                <button type="button" class="category-picker-close" id="category-picker-close" aria-label="Close category menu">
                     <i class="fas fa-times" aria-hidden="true"></i>
                 </button>
             </div>
@@ -439,7 +439,7 @@
     <!-- Main Products Render Container -->
     <main id="products-container"></main>
     <div id="load-more-products-wrap" class="load-more-products-wrap" hidden>
-        <button id="load-more-products-button" type="button" onclick="loadNextProducts()">আরও পণ্য দেখুন</button>
+        <button id="load-more-products-button" type="button" onclick="loadNextProducts()">Load More Products</button>
     </div>
 
     <!-- Professional Footer -->
