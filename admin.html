@@ -113,6 +113,11 @@
         .variant-row input { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px; }
         .side-menu-game-message-input { width: 100%; min-height: 88px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font: inherit; line-height: 1.5; resize: vertical; }
 
+        .url-preview-box { margin-top: 8px; display: none; }
+        .url-preview-box img { max-width: 110px; max-height: 110px; object-fit: contain; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; padding: 2px; }
+        .media-option-box { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 16px; }
+        .or-divider { text-align: center; font-size: 11px; font-weight: 700; color: #64748b; margin: 8px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+
         .ck-editor__editable_inline { min-height: 180px; }
     </style>
 </head>
@@ -218,9 +223,19 @@
 
                 <div class="admin-card" data-admin-section="store">
                     <h3>🖼️ Manage Billboards</h3>
-                    <div class="input-group">
-                        <label>Upload Banner/Video</label>
-                        <input type="file" id="billboardImageInput" accept="image/*,video/mp4">
+                    <div class="media-option-box">
+                        <div class="input-group" style="margin-bottom:0;">
+                            <label>Upload Banner/Video File</label>
+                            <input type="file" id="billboardImageInput" accept="image/*,video/mp4">
+                        </div>
+                        <div class="or-divider">— অথবা (OR) —</div>
+                        <div class="input-group" style="margin-bottom:0;">
+                            <label>Banner/Video URL (Cloudinary Link)</label>
+                            <input type="url" id="billboardImageUrlInput" placeholder="https://res.cloudinary.com/..." oninput="previewMediaUrl(this.value, 'billboardPreviewBox', 'billboardPreviewImg')">
+                            <div id="billboardPreviewBox" class="url-preview-box">
+                                <img id="billboardPreviewImg" src="" alt="Banner Preview">
+                            </div>
+                        </div>
                     </div>
                     <div class="input-group">
                         <label>Target Category</label>
@@ -342,10 +357,24 @@
                     <label>Description</label>
                     <textarea id="prodDetails" rows="3"></textarea>
                 </div>
-                <div class="input-group">
-                    <label>Main Image</label>
-                    <input type="file" id="prodMainImage" accept="image/*">
+
+                <!-- ✅ Main Image File OR URL Option -->
+                <div class="media-option-box">
+                    <label style="font-weight:bold; font-size:13px; color:var(--primary); display:block; margin-bottom:8px;">🖼️ Main Product Image</label>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Direct File Upload</label>
+                        <input type="file" id="prodMainImage" accept="image/*">
+                    </div>
+                    <div class="or-divider">— অথবা (OR) —</div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Paste Image URL (Cloudinary Link)</label>
+                        <input type="url" id="prodMainImageUrl" placeholder="https://res.cloudinary.com/..." oninput="previewMediaUrl(this.value, 'mainImgPreviewBox', 'mainImgPreview')">
+                        <div id="mainImgPreviewBox" class="url-preview-box">
+                            <img id="mainImgPreview" src="" alt="Main Image Preview">
+                        </div>
+                    </div>
                 </div>
+
                 <div style="margin-top:15px; margin-bottom:15px; background:#fff; padding:12px; border-radius:8px; border:1px solid #cbd5e1;">
                     <label style="font-weight:bold; font-size:13px; color:var(--primary); display:block; margin-bottom:8px;">🎨 Color Variants</label>
                     <div id="variantContainer"></div>
@@ -386,6 +415,31 @@
         const adminDeliveryChargesURL = "https://bismillah-gadget-zone-bd-default-rtdb.firebaseio.com/deliveryCharges.json";
         const cloudinaryCloudName = 'ic7r87sy';
         const cloudinaryUploadPreset = 'bgz_products';
+
+        // ✅ Helper: Optimize Cloudinary URL with f_auto,q_auto automatically
+        function optimizeCloudinaryUrl(url) {
+            if (!url) return "";
+            const trimmed = url.trim();
+            if (trimmed.includes('res.cloudinary.com') && trimmed.includes('/upload/') && !trimmed.includes('f_auto,q_auto')) {
+                return trimmed.replace('/upload/', '/upload/f_auto,q_auto/');
+            }
+            return trimmed;
+        }
+
+        // ✅ Helper: Live preview for pasted Image URLs
+        function previewMediaUrl(url, boxId, imgId) {
+            const box = document.getElementById(boxId);
+            const img = document.getElementById(imgId);
+            if (!box || !img) return;
+            const trimmed = (url || '').trim();
+            if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+                img.src = trimmed;
+                box.style.display = 'block';
+            } else {
+                img.src = '';
+                box.style.display = 'none';
+            }
+        }
 
         ClassicEditor.create(document.querySelector('#prodDetails'), {
             toolbar: [ 'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'insertTable', 'undo', 'redo' ]
@@ -569,21 +623,22 @@
             alert("অর্ডারের স্ট্যাটাস সফলভাবে আপডেট হয়েছে!");
         }
 
-        /* Remaining Admin Functions */
+        /* Variant Row with File OR Image URL */
         function addVariantRow(colorName = "", colorPrice = "", colorImage = "") {
             const container = document.getElementById('variantContainer');
             const rowId = 'vRow_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
 
             const rowHTML = `
                 <div class="variant-row" id="${rowId}">
-                    <input type="text" class="v-color-name" placeholder="কালার নাম" value="${colorName}" style="flex:1; min-width:110px;">
-                    <input type="number" class="v-color-price" placeholder="দাম (৳)" value="${colorPrice}" style="width:80px;">
-                    <input type="file" class="v-color-img" accept="image/*" style="flex:1.2; min-width:140px;">
+                    <input type="text" class="v-color-name" placeholder="কালার নাম" value="${colorName}" style="flex:1; min-width:100px;">
+                    <input type="number" class="v-color-price" placeholder="দাম (৳)" value="${colorPrice}" style="width:75px;">
+                    <input type="file" class="v-color-img" accept="image/*" style="flex:1.1; min-width:130px;">
+                    <input type="url" class="v-color-img-url" placeholder="অথবা ছবির URL..." value="${colorImage}" style="flex:1.4; min-width:150px;">
                     ${colorImage ? `<img src="${colorImage}" style="height:30px; width:30px; object-fit:cover; border-radius:4px;" class="v-existing-img" data-src="${colorImage}">` : ''}
                     <button type="button" onclick="document.getElementById('${rowId}').remove()" style="background:#ef4444; color:white; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">×</button>
                 </div>
             `;
-            container.innerHTML += rowHTML;
+            container.insertAdjacentHTML('beforeend', rowHTML);
         }
 
         async function loadCurrentAdminCredentials() {
@@ -1005,17 +1060,31 @@
             }
         }
 
+        // ✅ Updated Billboard Upload: supports File Upload OR Direct URL
         async function uploadBillboardBanner() {
             const fileInput = document.getElementById('billboardImageInput');
+            const urlInput = document.getElementById('billboardImageUrlInput');
             const file = fileInput.files[0];
+            const directUrl = (urlInput?.value || "").trim();
             const category = document.getElementById('billboardCategorySelect').value;
-            if (!file) return alert("ফাইল সিলেক্ট করুন!");
+
+            if (!file && !directUrl) {
+                return alert("ফাইল সিলেক্ট করুন অথবা ছবির/ভিডিওর URL দিন!");
+            }
 
             try {
-                let mediaUrl = file.type.startsWith('image/')
-                    ? await uploadCloudinaryImage(file, 1600, 700)
-                    : await fileToBase64(file);
-                let mediaType = file.type.includes('video') ? "video" : "image";
+                let mediaUrl = "";
+                let mediaType = "image";
+
+                if (file) {
+                    mediaUrl = file.type.startsWith('image/')
+                        ? await uploadCloudinaryImage(file, 1600, 700)
+                        : await fileToBase64(file);
+                    mediaType = file.type.includes('video') ? "video" : "image";
+                } else {
+                    mediaUrl = optimizeCloudinaryUrl(directUrl);
+                    mediaType = (mediaUrl.toLowerCase().includes('.mp4') || mediaUrl.toLowerCase().includes('/video/upload/')) ? "video" : "image";
+                }
 
                 const response = await fetch(billboardURL, {
                     method: 'POST',
@@ -1025,6 +1094,8 @@
 
                 alert("🎉 ব্যানার সেভ হয়েছে!");
                 fileInput.value = "";
+                if (urlInput) urlInput.value = "";
+                previewMediaUrl("", "billboardPreviewBox", "billboardPreviewImg");
                 loadAdminBillboards();
             } catch (error) {
                 alert(error.message || "ব্যানার সেভ করা যায়নি। আবার চেষ্টা করুন।");
@@ -1100,7 +1171,7 @@
             if (!result || typeof result.secure_url !== 'string' || !result.secure_url.startsWith('https://')) {
                 throw new Error('Cloudinary নিরাপদ image URL ফেরত দেয়নি।');
             }
-            return result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+            return optimizeCloudinaryUrl(result.secure_url);
         }
 
         function isBase64ProductImage(value) {
@@ -1262,6 +1333,13 @@
             
             document.getElementById('prodVideo').value = prod.video || "";
             document.getElementById('prodYoutubeVideo').value = prod.youtubeVideo || "";
+
+            // ✅ Populate existing image URL & preview
+            const mainUrlInput = document.getElementById('prodMainImageUrl');
+            if (mainUrlInput) {
+                mainUrlInput.value = existingMainImageUrl;
+                previewMediaUrl(existingMainImageUrl, 'mainImgPreviewBox', 'mainImgPreview');
+            }
             
             if (editorInstance) editorInstance.setData(prod.details || "");
 
@@ -1280,6 +1358,7 @@
         function resetFormToCreateMode() {
             isEditMode = false;
             currentEditProductKey = "";
+            existingMainImageUrl = "";
             document.getElementById('formActionTitle').innerText = "📦 Add New Product";
             document.getElementById('publishBtn').innerText = "Publish Product 🚀";
             document.getElementById('cancelEditBtn').style.display = 'none';
@@ -1292,6 +1371,9 @@
             document.getElementById('prodFeatured').checked = false;
             document.getElementById('prodVideo').value = "";
             document.getElementById('prodYoutubeVideo').value = "";
+            document.getElementById('prodMainImage').value = "";
+            document.getElementById('prodMainImageUrl').value = "";
+            previewMediaUrl("", "mainImgPreviewBox", "mainImgPreview");
             document.getElementById('variantContainer').innerHTML = "";
             if (editorInstance) editorInstance.setData("");
         }
@@ -1302,6 +1384,7 @@
             loadProductsIntoManageList();
         }
 
+        // ✅ Updated Product Publish: supports File Upload OR Direct URL for both Main Image & Variants
         async function uploadProductWithImages() {
             const name = document.getElementById('prodName').value.trim();
             const regularPrice = parseFloat(document.getElementById('prodRegularPrice').value) || parseFloat(document.getElementById('prodPrice').value);
@@ -1318,6 +1401,7 @@
             let details = editorInstance ? editorInstance.getData() : "";
 
             const mainImageFile = document.getElementById('prodMainImage').files[0];
+            const mainImageUrlInput = (document.getElementById('prodMainImageUrl')?.value || "").trim();
 
             if (!name || isNaN(price) || !category) return alert("নাম, দাম ও ক্যাটাগরি পূরণ করুন!");
 
@@ -1327,7 +1411,11 @@
 
             try {
                 let mainImage = existingMainImageUrl;
-                if (mainImageFile) mainImage = await uploadCloudinaryImage(mainImageFile);
+                if (mainImageFile) {
+                    mainImage = await uploadCloudinaryImage(mainImageFile);
+                } else if (mainImageUrlInput) {
+                    mainImage = optimizeCloudinaryUrl(mainImageUrlInput);
+                }
 
                 let sizes = sizesRaw ? sizesRaw.split(',').map(s => s.trim()) : [];
 
@@ -1338,11 +1426,14 @@
                     const cName = row.querySelector('.v-color-name')?.value.trim();
                     const cPrice = parseFloat(row.querySelector('.v-color-price')?.value) || price;
                     const imgInput = row.querySelector('.v-color-img');
+                    const urlInput = row.querySelector('.v-color-img-url');
                     const existingImgTag = row.querySelector('.v-existing-img');
 
                     let cImg = existingImgTag ? existingImgTag.getAttribute('data-src') : "";
                     if (imgInput && imgInput.files[0]) {
                         cImg = await uploadCloudinaryImage(imgInput.files[0]);
+                    } else if (urlInput && urlInput.value.trim()) {
+                        cImg = optimizeCloudinaryUrl(urlInput.value.trim());
                     }
 
                     if (cName) {
